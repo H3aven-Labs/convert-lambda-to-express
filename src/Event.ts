@@ -11,9 +11,11 @@ import {
   APIGatewayProxyEventStageVariables,
   APIGatewayProxyWithCognitoAuthorizerEvent,
 } from './aws-lambda';
+import { resolveClientIp } from './clientIp';
 import { generateRandomHex } from './utils';
 
 const DEFAULT_RESOURCE_PATH = '/{proxy+}';
+const DEFAULT_USER_AGENT = 'Custom User Agent String';
 
 export interface EventOptions {
   awsRequestId: string;
@@ -181,11 +183,14 @@ export class Event implements APIGatewayProxyWithCognitoAuthorizerEvent {
         caller: null,
         cognitoIdentityPoolId: null,
         cognitoIdentityId: null,
-        sourceIp: '127.0.0.1',
+        sourceIp: resolveClientIp({
+          peerAddress: req.socket?.remoteAddress,
+          forwardedFor: req.headers?.['x-forwarded-for'],
+        }),
         cognitoAuthenticationType: null,
         cognitoAuthenticationProvider: null,
         userArn: null,
-        userAgent: 'Custom User Agent String',
+        userAgent: req.headers?.['user-agent'] || DEFAULT_USER_AGENT,
         user: null,
         apiKey: null,
         apiKeyId: null,
